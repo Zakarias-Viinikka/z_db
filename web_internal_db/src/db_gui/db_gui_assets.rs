@@ -4,7 +4,7 @@ use leptos::task::spawn_local_scoped;
 use leptos_meta::*;
 use std::time::Duration;
 use wasm_bindgen::JsValue;
-use web_sys::window;
+
 
 #[component]
 pub fn DbGuiAssets(loaded: WriteSignal<bool>) -> impl IntoView {
