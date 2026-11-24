@@ -500,7 +500,7 @@ pub fn create_fts5_sql_builder(source_table_name: &str, columns: &[String]) -> S
     let columns_joined = quoted_columns.join(", ");
 
     format!(
-        "CREATE VIRTUAL TABLE {table} USING fts5({columns}, content={source}, content_rowid='id');",
+        "CREATE VIRTUAL TABLE {table} USING fts5({columns}, content={source}, content_rowid='id', tokenize='trigram');",
         table = quoted_table,
         columns = columns_joined,
         source = quoted_source
@@ -516,7 +516,7 @@ pub fn search_fts5_sql_builder(source_table_name: &str, text_to_lookup: &str) ->
             format!("\"{}\"", escaped_word)
         })
         .collect::<Vec<_>>()
-        .join(" ");
+        .join(" AND ");
     let quoted_query = quote_sql_string(&query);
     format!(
         "SELECT rowid, * FROM {table} WHERE {table} MATCH {query} ORDER BY rank;",
@@ -542,9 +542,9 @@ pub fn create_fts5_triggers_sql_builder(
     let delete_trigger = quote_ident(&format!("{}_{}_delete", fts_table_name, column_name));
 
     format!(
-        "CREATE TRIGGER {insert_trigger} AFTER INSERT ON {source_table} BEGIN INSERT INTO {fts_table}(rowid, {column}) VALUES (new.rowid, new.{column}); END;
-CREATE TRIGGER {update_trigger} AFTER UPDATE ON {source_table} BEGIN INSERT INTO {fts_table}({fts_table}, rowid, {column}) VALUES ('delete', old.rowid, old.{column}); INSERT INTO {fts_table}(rowid, {column}) VALUES (new.rowid, new.{column}); END;
-CREATE TRIGGER {delete_trigger} AFTER DELETE ON {source_table} BEGIN INSERT INTO {fts_table}({fts_table}, rowid, {column}) VALUES ('delete', old.rowid, old.{column}); END;",
+        "CREATE TRIGGER IF NOT EXISTS {insert_trigger} AFTER INSERT ON {source_table} BEGIN INSERT INTO {fts_table}(rowid, {column}) VALUES (new.rowid, new.{column}); END;
+CREATE TRIGGER IF NOT EXISTS {update_trigger} AFTER UPDATE ON {source_table} BEGIN INSERT INTO {fts_table}({fts_table}, rowid, {column}) VALUES ('delete', old.rowid, old.{column}); INSERT INTO {fts_table}(rowid, {column}) VALUES (new.rowid, new.{column}); END;
+CREATE TRIGGER IF NOT EXISTS {delete_trigger} AFTER DELETE ON {source_table} BEGIN INSERT INTO {fts_table}({fts_table}, rowid, {column}) VALUES ('delete', old.rowid, old.{column}); END;",
         insert_trigger = insert_trigger,
         update_trigger = update_trigger,
         delete_trigger = delete_trigger,

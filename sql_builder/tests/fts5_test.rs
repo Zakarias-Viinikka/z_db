@@ -1,6 +1,15 @@
 #[cfg(test)]
 mod tests {
-    use sql_builder::search_fts5_sql_builder;
+    use sql_builder::{create_fts5_sql_builder, search_fts5_sql_builder};
+
+    #[test]
+    fn create_fts5_uses_trigram_tokenizer() {
+        let sql = create_fts5_sql_builder("users", &["keyword".to_string()]);
+        assert_eq!(
+            sql,
+            r#"CREATE VIRTUAL TABLE "fts5_users" USING fts5("keyword", content="users", content_rowid='id', tokenize='trigram');"#
+        );
+    }
 
     #[test]
     fn search_fts5_single_word() {
@@ -16,7 +25,7 @@ mod tests {
         let sql = search_fts5_sql_builder("users", "alice smith");
         assert_eq!(
             sql,
-            r#"SELECT rowid, * FROM "fts5_users" WHERE "fts5_users" MATCH '"alice" "smith"' ORDER BY rank;"#
+            r#"SELECT rowid, * FROM "fts5_users" WHERE "fts5_users" MATCH '"alice" AND "smith"' ORDER BY rank;"#
         );
     }
 
@@ -25,7 +34,7 @@ mod tests {
         let sql = search_fts5_sql_builder("users", "  alice   smith  ");
         assert_eq!(
             sql,
-            r#"SELECT rowid, * FROM "fts5_users" WHERE "fts5_users" MATCH '"alice" "smith"' ORDER BY rank;"#
+            r#"SELECT rowid, * FROM "fts5_users" WHERE "fts5_users" MATCH '"alice" AND "smith"' ORDER BY rank;"#
         );
     }
 
@@ -34,7 +43,7 @@ mod tests {
         let sql = search_fts5_sql_builder("users", r#"alice "smith""#);
         assert_eq!(
             sql,
-            r#"SELECT rowid, * FROM "fts5_users" WHERE "fts5_users" MATCH '"alice" """smith"""' ORDER BY rank;"#
+            r#"SELECT rowid, * FROM "fts5_users" WHERE "fts5_users" MATCH '"alice" AND """smith"""' ORDER BY rank;"#
         );
     }
 
