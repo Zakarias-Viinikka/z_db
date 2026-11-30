@@ -130,6 +130,11 @@ pub fn make_col_disappear(conn: &Connection, input: RemoveColumnIn) -> Result<()
     Ok(())
 }
 
+/// A general method for changing an existing column. It can change a column
+/// from one type to another and, based on the parameters you provide, convert
+/// the existing values as you specify.
+/// Example:
+/// let column_source = ColumnSource::Expression("CAST(age AS TEXT)".to_string());
 pub fn fundamentally_edit_existing_col(
     conn: &Connection,
     input: FundamentallyEditExistingColIn,

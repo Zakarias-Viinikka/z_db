@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 # --- protocol (android) ---
 cd protocol
-cargo ndk -o ./output_for_android/jniLibs -t arm64-v8a build --release
+cargo ndk -o ./output_for_android/jniLibs -t arm64-v8a -t x86_64 build --release
 cargo run --bin uniffi-bindgen -- generate \
     --library ./output_for_android/jniLibs/arm64-v8a/libprotocol.so \
     --language kotlin \
@@ -16,7 +16,7 @@ cd ..
 
 # --- db_wrapper (android) ---
 cd db_wrapper
-cargo ndk -o ./android_output/jniLibs -t arm64-v8a build --release --features android
+cargo ndk -o ./android_output/jniLibs -t arm64-v8a -t x86_64 build --release --features android
 cargo run --package protocol --bin uniffi-bindgen -- generate \
     --library ./android_output/jniLibs/arm64-v8a/libdb_wrapper.so \
     --language kotlin \
