@@ -2,8 +2,8 @@ use super::LogEntry;
 use crate::db_helper;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use protocol::payload::{ColumnValue, InsertDataIn};
 use protocol::payload::TableColumnInfo;
+use protocol::payload::{ColumnValue, InsertDataIn};
 use protocol::row_col::Col;
 
 #[component]
@@ -43,7 +43,9 @@ pub fn InsertSection(
             match db_helper::insert_data(InsertDataIn {
                 table_name: table,
                 values: column_values,
-            }).await {
+            })
+            .await
+            {
                 Ok(()) => {
                     table_dump_refresh.update(|n| *n += 1);
                     set_log_entries.update(|log| {

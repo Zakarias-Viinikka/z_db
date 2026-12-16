@@ -192,7 +192,7 @@ fn db_helper_edit_is_a_pure_insertion() {
 
     let result = add_to_db_helper(&text, "a_no_in_out", None, Some("NoInOut")).unwrap();
 
-    let added = "pub async fn a_no_in_out() -> Result<NoInOut, DbError> {\n    let bytes = tell_worker_to_do(\"a_no_in_out\", None).await?;\n    NoInOut::un_payloadify(&bytes)\n}\n\n";
+    let added = "pub async fn a_no_in_out() -> Result<NoInOut, DbError> {\n    no_input_with_output(\"a_no_in_out\").await\n}\n\n";
     let recovered = result.replacen(added, "", 1);
     assert_eq!(recovered, text);
 }

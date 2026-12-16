@@ -1,5 +1,5 @@
-use serde::{Serialize, de::DeserializeOwned};
 use crate::payload::DummyError;
+use serde::{Serialize, de::DeserializeOwned};
 
 pub trait Convert: Serialize + DeserializeOwned {
     fn to_payload(&self) -> Vec<u8> {

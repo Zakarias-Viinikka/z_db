@@ -5,7 +5,6 @@ use leptos_meta::*;
 use std::time::Duration;
 use wasm_bindgen::JsValue;
 
-
 #[component]
 pub fn DbGuiAssets(loaded: WriteSignal<bool>) -> impl IntoView {
     Effect::new(move |_| {

@@ -10,7 +10,9 @@ pub struct AndroidMascot {
 
 impl AndroidMascot {
     pub fn new(conn: String) -> Self {
-        Self { conn: Mutex::new(conn) }
+        Self {
+            conn: Mutex::new(conn),
+        }
     }
 
     pub fn get_thing(&self, data: GetThingIn) -> Result<GetThingOut, DummyError> {

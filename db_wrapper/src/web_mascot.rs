@@ -17,12 +17,15 @@ macro_rules! unwrap_or_bail {
 }
 macro_rules! decode_input {
     ($data:expr) => {
-        unwrap_or_bail!(<_>::un_payloadify(&$data))
+        unwrap_or_bail!(<_>::un_payloadify(&$data).map_err(|e| match e {
+            DbError::CureFail(m) => DbError::CureFail(format!("worker decoding its input: {m}")),
+            other => other,
+        }))
     };
 }
 macro_rules! finish_output {
     ($value:expr) => {
-        $value.to_payload()
+        Ok::<_, DbError>($value).to_payload()
     };
 }
 macro_rules! return_nothing {
@@ -77,7 +80,7 @@ impl LiveForever {
             util.export_db(&self.conn_name)
                 .map_err(|e| DbError::SqlExecuteFail(e.to_string()))
         );
-        ExportDatabaseOut { data: bytes }.to_payload()
+        finish_output!(ExportDatabaseOut { data: bytes })
     }
 
     pub fn close_conn_js(&mut self) -> Result<(), JsValue> {

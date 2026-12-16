@@ -14,7 +14,17 @@ pub trait Convert: Serialize + DeserializeOwned {
     }
 
     fn un_payloadify(data: &[u8]) -> Result<Self, DbError> {
-        bincode::deserialize(data).map_err(|e| DbError::CureFail(e.to_string()))
+        bincode::deserialize(data).map_err(|e| {
+            let shown = data.len().min(16);
+            DbError::CureFail(format!(
+                "could not decode {} from {} bytes (first {}: {:02x?}): {}",
+                std::any::type_name::<Self>(),
+                data.len(),
+                shown,
+                &data[..shown],
+                e
+            ))
+        })
     }
 }
 

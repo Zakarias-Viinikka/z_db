@@ -40,10 +40,12 @@ pub fn DbGui() -> impl IntoView {
             }
 
             match db_helper::get_data(GetDataIn {
-                    table_name: table,
-                    arguments: SelectArguments::Single(SelectArgument::All),
-                    columns_to_read: vec![],
-                }).await {
+                table_name: table,
+                arguments: SelectArguments::Single(SelectArgument::All),
+                columns_to_read: vec![],
+            })
+            .await
+            {
                 Ok(out) => out.rows.iter().map(|row| row.to_string_vec()).collect(),
                 Err(e) => {
                     leptos::logging::log!("get_data failed: {:?}", e);

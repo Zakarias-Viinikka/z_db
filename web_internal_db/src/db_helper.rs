@@ -10,7 +10,27 @@ extern "C" {
     fn javascript_im_begging_you(args: &JsValue) -> js_sys::Promise;
 }
 
+fn add_cmd(cmd: &str, e: DbError) -> DbError {
+    match e {
+        DbError::CureFail(msg) => DbError::CureFail(format!("command '{cmd}': {msg}")),
+        other => other,
+    }
+}
+
+fn decode_output<Out: Convert>(cmd: &str, bytes: &[u8]) -> Result<Out, DbError> {
+    Result::<Out, DbError>::un_payloadify(bytes).map_err(|e| add_cmd(cmd, e))?
+}
+
 async fn tell_worker_to_do(cmd: &str, payload: Option<Vec<u8>>) -> Result<Vec<u8>, DbError> {
+    tell_worker_to_do_inner(cmd, payload)
+        .await
+        .map_err(|e| add_cmd(cmd, e))
+}
+
+async fn tell_worker_to_do_inner(
+    cmd: &str,
+    payload: Option<Vec<u8>>,
+) -> Result<Vec<u8>, DbError> {
     let arr = Array::new();
     arr.push(&JsValue::from_str(cmd));
 
@@ -60,17 +80,17 @@ fn extract_error(result_in_js_form: &Array) -> DbError {
 
 async fn no_input_no_output(cmd: &str) -> Result<(), DbError> {
     let bytes = tell_worker_to_do(cmd, None).await?;
-    Result::<(), DbError>::un_payloadify(&bytes)?
+    decode_output::<()>(cmd, &bytes)
 }
 
 async fn no_input_with_output<Out: Convert>(cmd: &str) -> Result<Out, DbError> {
     let bytes = tell_worker_to_do(cmd, None).await?;
-    Out::un_payloadify(&bytes)
+    decode_output::<Out>(cmd, &bytes)
 }
 
 async fn input_no_output<In: Convert>(cmd: &str, input: In) -> Result<(), DbError> {
     let bytes = tell_worker_to_do(cmd, Some(input.to_payload())).await?;
-    Result::<(), DbError>::un_payloadify(&bytes)?
+    decode_output::<()>(cmd, &bytes)
 }
 
 async fn input_with_output<In: Convert, Out: Convert>(
@@ -78,7 +98,7 @@ async fn input_with_output<In: Convert, Out: Convert>(
     input: In,
 ) -> Result<Out, DbError> {
     let bytes = tell_worker_to_do(cmd, Some(input.to_payload())).await?;
-    Out::un_payloadify(&bytes)
+    decode_output::<Out>(cmd, &bytes)
 }
 
 // no input, output

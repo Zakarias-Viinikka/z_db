@@ -29,9 +29,11 @@ pub fn IndexSection(table_names: ReadSignal<Vec<String>>) -> impl IntoView {
 
         spawn_local(async move {
             match crate::db_helper::create_index(CreateIndexIn {
-            table_name: table,
-            column_name: col,
-        }).await {
+                table_name: table,
+                column_name: col,
+            })
+            .await
+            {
                 Ok(()) => leptos::logging::log!("index created"),
                 Err(e) => leptos::logging::log!("create_index failed: {:?}", e),
             }

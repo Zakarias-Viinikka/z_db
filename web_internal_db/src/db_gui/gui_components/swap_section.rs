@@ -26,7 +26,9 @@ pub fn SwapSection(
                 row_id_1: id1,
                 row_id_2: id2,
                 column: col,
-            }).await {
+            })
+            .await
+            {
                 Ok(()) => {
                     table_dump_refresh.update(|n| *n += 1);
                     set_log_entries.update(|log| {

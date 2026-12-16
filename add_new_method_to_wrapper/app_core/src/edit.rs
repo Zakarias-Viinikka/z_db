@@ -246,8 +246,8 @@ pub fn add_to_db_helper(
 fn build_db_helper_fn(name: &str, input_type: Option<&str>, output_type: Option<&str>) -> String {
     match (input_type, output_type) {
         (None, Some(out)) => format!(
-            "pub async fn {}() -> Result<{}, DbError> {{\n    let bytes = tell_worker_to_do(\"{}\", None).await?;\n    {}::un_payloadify(&bytes)\n}}\n",
-            name, out, name, out
+            "pub async fn {}() -> Result<{}, DbError> {{\n    no_input_with_output(\"{}\").await\n}}\n",
+            name, out, name
         ),
         (None, None) => format!(
             "pub async fn {}() -> Result<(), DbError> {{\n    let bytes = tell_worker_to_do(\"{}\", None).await?;\n    Result::<(), DbError>::un_payloadify(&bytes)?\n}}\n",
@@ -258,8 +258,8 @@ fn build_db_helper_fn(name: &str, input_type: Option<&str>, output_type: Option<
             name, inp, name
         ),
         (Some(inp), Some(out)) => format!(
-            "pub async fn {}(\n    input: {},\n) -> Result<{}, DbError> {{\n    let bytes = tell_worker_to_do(\"{}\", Some(input.to_payload())).await?;\n    {}::un_payloadify(&bytes)\n}}\n",
-            name, inp, out, name, out
+            "pub async fn {}(\n    input: {},\n) -> Result<{}, DbError> {{\n    input_with_output(\"{}\", input).await\n}}\n",
+            name, inp, out, name
         ),
     }
 }

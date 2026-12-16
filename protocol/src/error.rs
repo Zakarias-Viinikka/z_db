@@ -3,9 +3,7 @@ use thiserror::Error;
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone, Error, uniffi::Error)]
 pub enum DbError {
-    #[error(
-        "This error was originally used for when failing to convert from and to js. not sure if this version of this project uses it or where: {0}"
-    )]
+    #[error("bridge error (JS call, worker message or byte decoding): {0}")]
     CureFail(String),
     #[error("connection error: {0}")]
     ConnError(String),
