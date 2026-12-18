@@ -421,6 +421,18 @@ fn execute_delete_old_table_and_create_from_scratch(
     let started_here = start_transaction_if_not_in_one!(conn);
 
     let result = (|| -> Result<(), DbError> {
+        // Foreign keys are enforced on Android (rusqlite's bundled sqlite turns
+        // them on), and the DROP below deletes every parent row implicitly. With
+        // the checks deferred, each orphaned child row only bumps a counter, and
+        // re-inserting the parent rows below brings it back to zero before the
+        // transaction commits. The pragma resets itself at COMMIT / ROLLBACK.
+        conn.execute_batch("PRAGMA defer_foreign_keys = ON;").map_err(|e| {
+            DbError::SqlExecuteFail(format!(
+                "execute_delete_old_table_and_create_from_scratch: defer_foreign_keys failed: {}",
+                e
+            ))
+        })?;
+
         let create_sql = generate_create_table_sql_with_unique_groups(
             temp_table_name,
             new_columns,
@@ -465,15 +477,42 @@ fn execute_delete_old_table_and_create_from_scratch(
             ))
         })?;
 
-        let rename_sql = format!(
-            "ALTER TABLE {} RENAME TO {};",
-            quote_ident(temp_table_name),
-            quote_ident(table_name)
+        // Not a RENAME of the temp table: a rename would leave the child rows
+        // counted as orphans. Create the real table under its own name and
+        // insert the rows into it, so the deferred counter is settled.
+        let final_create_sql = generate_create_table_sql_with_unique_groups(
+            table_name,
+            new_columns,
+            composite_unique_groups,
+            composite_primary_key,
         );
-        conn.execute(&rename_sql, []).map_err(|e| {
+        conn.execute(&final_create_sql, []).map_err(|e| {
             DbError::SqlExecuteFail(format!(
-                "execute_delete_old_table_and_create_from_scratch: rename failed: {}, sql: {}",
-                e, rename_sql
+                "execute_delete_old_table_and_create_from_scratch: create final table failed: {}, sql: {}",
+                e, final_create_sql
+            ))
+        })?;
+
+        let all_cols: Vec<String> = new_columns.iter().map(|c| quote_ident(&c.name)).collect();
+        let move_back_sql = format!(
+            "INSERT INTO {} ({}) SELECT {} FROM {};",
+            quote_ident(table_name),
+            all_cols.join(", "),
+            all_cols.join(", "),
+            quote_ident(temp_table_name)
+        );
+        conn.execute(&move_back_sql, []).map_err(|e| {
+            DbError::SqlExecuteFail(format!(
+                "execute_delete_old_table_and_create_from_scratch: move rows back failed: {}, sql: {}",
+                e, move_back_sql
+            ))
+        })?;
+
+        let drop_tmp_sql = format!("DROP TABLE {};", quote_ident(temp_table_name));
+        conn.execute(&drop_tmp_sql, []).map_err(|e| {
+            DbError::SqlExecuteFail(format!(
+                "execute_delete_old_table_and_create_from_scratch: drop temp table failed: {}, sql: {}",
+                e, drop_tmp_sql
             ))
         })?;
 
